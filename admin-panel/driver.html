@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="DriverAlert AI — Sürücü Paneli">
+    <title>DriverAlert AI — Sürücü Paneli</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        /* ── Driver Panel Overrides ── */
+        .app-layout { display: flex; flex-direction: column; }
+        .main-content { margin-left: 0; }
+
+        .driver-top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 24px;
+            background: rgba(10, 10, 15, 0.9);
+            backdrop-filter: blur(30px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .driver-header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .driver-header-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .driver-header-logo h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .driver-user-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent-primary);
+        }
+
+        .driver-user-badge .user-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: dotPulse 2s ease-in-out infinite;
+        }
+
+        .driver-header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .driver-logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border: 1px solid var(--danger-border);
+            border-radius: var(--radius-sm);
+            background: var(--danger-bg);
+            color: var(--danger);
+            font-family: var(--font-family);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .driver-logout-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+            transform: translateY(-1px);
+        }
+
+        /* ── Start Driving Overlay ── */
+        .start-driving-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-primary);
+        }
+
+        .start-driving-overlay.hidden {
+            display: none;
+        }
+
+        .start-driving-content {
+            text-align: center;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .start-driving-icon {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(99, 102, 241, 0.1);
+            border: 2px solid rgba(99, 102, 241, 0.2);
+            border-radius: 50%;
+            animation: iconPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes iconPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.2); }
+            50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(99, 102, 241, 0.15); }
+        }
+
+        .start-driving-content h2 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .start-driving-content .driver-greeting {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .start-driving-content .driver-id-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 32px;
+        }
+
+        .start-driving-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 48px;
+            border: none;
+            border-radius: var(--radius-lg);
+            font-family: var(--font-family);
+            font-size: 1.15rem;
+            font-weight: 700;
+            cursor: pointer;
+            background: var(--accent-gradient);
+            color: white;
+            transition: all 0.3s ease;
+            letter-spacing: 0.3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .start-driving-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .start-driving-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+        }
+
+        .start-driving-btn:hover::before {
+            opacity: 1;
+        }
+
+        .start-driving-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .start-driving-btn .btn-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .start-driving-features {
+            display: flex;
+            gap: 32px;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        .start-feature {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .start-feature-icon {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* ── Admin Warnings Bar (driver view) ── */
+        .driver-warnings-bar {
+            margin: 0 24px 12px;
+            padding: 12px 16px;
+            background: var(--warning-bg);
+            border: 1px solid var(--warning-border);
+            border-radius: var(--radius-md);
+            display: none;
+        }
+
+        .driver-warnings-bar.visible {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .driver-warnings-bar .warn-icon {
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .driver-warnings-bar .warn-text {
+            flex: 1;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--warning);
+        }
+
+        .driver-warnings-bar .warn-dismiss {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            font-size: 1.1rem;
+        }
+
+        .driver-live-content {
+            padding: 16px 24px 24px;
+            display: none;
+        }
+
+        .driver-live-content.visible {
+            display: block;
+        }
+
+        /* ── Stop Driving Button ── */
+        .stop-driving-btn {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            font-family: var(--font-family);
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .stop-driving-btn.visible {
+            display: inline-flex;
+        }
+
+        .stop-driving-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .stop-driving-btn .drive-timer {
+            font-variant-numeric: tabular-nums;
+            font-size: 0.8rem;
+            opacity: 0.85;
+            margin-left: 4px;
+        }
+
+        /* ── Session Summary Overlay ── */
+        .session-summary-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(15px);
+        }
+
+        .session-summary-overlay.visible {
+            display: flex;
+        }
+
+        .session-summary-card {
+            width: 90%;
+            max-width: 500px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 36px;
+            text-align: center;
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        .summary-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .summary-icon.good {
+            background: rgba(16, 185, 129, 0.15);
+            border: 2px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .summary-icon.warning {
+            background: rgba(245, 158, 11, 0.15);
+            border: 2px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .summary-icon.bad {
+            background: rgba(239, 68, 68, 0.15);
+            border: 2px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .session-summary-card h2 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .session-summary-card .summary-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+        }
+
+        .summary-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .summary-stat {
+            padding: 16px 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-stat-number {
+            font-size: 1.8rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .summary-stat-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .summary-violations-list {
+            text-align: left;
+            max-height: 180px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-bottom: 24px;
+        }
+
+        .summary-violation-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.82rem;
+        }
+
+        .summary-violation-row:last-child {
+            border-bottom: none;
+        }
+
+        .summary-violation-type {
+            font-weight: 600;
+        }
+
+        .summary-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .summary-btn {
+            padding: 12px 28px;
+            border-radius: var(--radius-md);
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .summary-btn.primary {
+            background: var(--accent-gradient);
+            color: white;
+        }
+
+        .summary-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+        }
+
+        .summary-btn.secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-btn.secondary:hover {
+            background: var(--border-color);
+        }
+
+        @media (max-width: 768px) {
+            .start-driving-features { flex-direction: column; gap: 16px; }
+            .start-driving-btn { padding: 16px 36px; font-size: 1rem; }
+            .driver-live-content { padding: 12px 16px; }
+            .session-summary-card { padding: 24px; }
+            .summary-stats-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ═══════════════════════════════════ -->
+    <!-- DRIVER HEADER -->
+    <!-- ═══════════════════════════════════ -->
+    <header class="driver-top-header">
+        <div class="driver-header-left">
+            <div class="driver-header-logo">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" stroke="url(#dpgrad)" stroke-width="2.5" fill="none"/>
+                    <path d="M10 16L14 20L22 12" stroke="url(#dpgrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <defs><linearGradient id="dpgrad" x1="0" y1="0" x2="32" y2="32"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
+                </svg>
+                <h1>DriverAlert <span class="accent">AI</span></h1>
+            </div>
+            <div class="driver-user-badge">
+                <span class="user-dot"></span>
+                <span id="driver-header-name">Sürücü</span>
+            </div>
+        </div>
+        <div class="driver-header-right">
+            <div class="status-badge" id="system-status-badge">
+                <span class="status-dot"></span>
+                <span class="status-text">Hazır</span>
+            </div>
+            <div class="header-time" id="header-time">--:--:--</div>
+            <button class="stop-driving-btn" id="btn-stop-driving" onclick="stopDriving()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/></svg>
+                Sürüşü Bitir
+                <span class="drive-timer" id="drive-timer">00:00</span>
+            </button>
+            <button class="driver-logout-btn" onclick="driverLogout()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Çıkış
+            </button>
+        </div>
+    </header>
+
+    <!-- ═══════════════════════════════════ -->
+    <!-- START DRIVING OVERLAY -->
+    <!-- ═══════════════════════════════════ -->
+    <div class="start-driving-overlay" id="start-overlay">
+        <div class="start-driving-content">
+            <div class="start-driving-icon">
+                <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="url(#dpgrad2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="23,7 16,12 23,17"/>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                    <defs><linearGradient id="dpgrad2" x1="0" y1="0" x2="24" y2="24"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
+                </svg>
+            </div>
+            <p class="driver-greeting" id="driver-greeting">Hoş geldiniz</p>
+            <h2>Sürüşe Hazır mısınız?</h2>
+            <p class="driver-id-info" id="driver-id-info">Güvenlik sistemi başlatılacak</p>
+
+            <button class="start-driving-btn" id="btn-start-driving" onclick="startDriving()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5,3 19,12 5,21" fill="currentColor"/></svg>
+                Sürüşü Başlat
+            </button>
+
+            <div class="start-driving-features">
+                <div class="start-feature">
+                    <div class="start-feature-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </div>
+                    <span>Göz Takibi</span>
+                </div>
+                <div class="start-feature">
+                    <div class="start-feature-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><circle cx="12" cy="6" r="3"/><path d="M7 21l5-15 5 15"/><path d="M5 16h14"/></svg>
+                    </div>
+                    <span>Kemer Kontrolü</span>
+                </div>
+                <div class="start-feature">
+                    <div class="start-feature-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <span>Uyarı Sistemi</span>
+                </div>
+                <div class="start-feature">
+                    <div class="start-feature-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                    </div>
+                    <span>Telefon Algılama</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════ -->
+    <!-- ADMIN WARNINGS BAR -->
+    <!-- ═══════════════════════════════════ -->
+    <div class="driver-warnings-bar" id="warnings-bar">
+        <span class="warn-icon">⚠️</span>
+        <span class="warn-text" id="warnings-bar-text">Admin'den yeni uyarınız var!</span>
+        <button class="warn-dismiss" onclick="dismissWarningBar()">✕</button>
+    </div>
+
+    <!-- ═══════════════════════════════════ -->
+    <!-- LIVE MONITORING CONTENT (eski sayfa) -->
+    <!-- ═══════════════════════════════════ -->
+    <div class="driver-live-content" id="live-content">
+        <!-- Stats Row -->
+        <section class="stats-row">
+            <div class="stat-card" id="card-status">
+                <div class="stat-icon status-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">Durum</span>
+                    <span class="stat-value" id="stat-status">Bekliyor</span>
+                </div>
+            </div>
+            <div class="stat-card" id="card-fps">
+                <div class="stat-icon fps-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23,7 16,12 23,17"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">FPS</span>
+                    <span class="stat-value" id="stat-fps">0</span>
+                </div>
+            </div>
+            <div class="stat-card" id="card-detections">
+                <div class="stat-icon detection-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">Algılamalar</span>
+                    <span class="stat-value" id="stat-detections">0</span>
+                </div>
+            </div>
+            <div class="stat-card" id="card-violations">
+                <div class="stat-icon violation-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">Bugün İhlal</span>
+                    <span class="stat-value" id="stat-violations">0</span>
+                </div>
+            </div>
+            <div class="stat-card" id="card-seatbelt">
+                <div class="stat-icon seatbelt-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="3"/><path d="M7 21l5-15 5 15"/><path d="M5 16h14"/></svg>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">Emniyet Kemeri</span>
+                    <span class="stat-value" id="stat-seatbelt">—</span>
+                </div>
+            </div>
+            <div class="stat-card" id="card-drowsiness">
+                <div class="stat-icon drowsiness-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">Uyku Durumu</span>
+                    <span class="stat-value" id="stat-drowsiness">—</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Driver Status Indicators -->
+        <section class="driver-status-bar" id="driver-status-bar">
+            <div class="status-indicator" id="ind-camera">
+                <div class="indicator-icon camera-ind"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23,7 16,12 23,17"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+                <div class="indicator-label">Kamera</div>
+                <div class="indicator-value" id="ind-camera-val">Aktif</div>
+            </div>
+            <div class="status-indicator" id="ind-attention">
+                <div class="indicator-icon attention-ind"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+                <div class="indicator-label">Dikkat</div>
+                <div class="indicator-value" id="ind-attention-val">—</div>
+            </div>
+            <div class="status-indicator" id="ind-eyes">
+                <div class="indicator-icon eyes-ind"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+                <div class="indicator-label">Göz Açıklığı</div>
+                <div class="indicator-value" id="ind-eyes-val">—</div>
+            </div>
+            <div class="status-indicator" id="ind-seatbelt">
+                <div class="indicator-icon seatbelt-ind"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="3"/><path d="M7 21l5-15 5 15"/><path d="M5 16h14"/></svg></div>
+                <div class="indicator-label">Kemer</div>
+                <div class="indicator-value" id="ind-seatbelt-val">—</div>
+            </div>
+            <div class="status-indicator" id="ind-condition">
+                <div class="indicator-icon condition-ind"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+                <div class="indicator-label">Durum</div>
+                <div class="indicator-value" id="ind-condition-val">—</div>
+            </div>
+        </section>
+
+        <!-- Main Grid: Video + Alerts -->
+        <section class="main-grid">
+            <div class="left-column">
+                <!-- Video Feed -->
+                <div class="video-container glass-card">
+                    <div class="video-header">
+                        <span class="video-title"><span class="live-dot" id="live-dot"></span> Canlı Görüntü</span>
+                        <span class="video-info" id="video-info">Bağlantı bekleniyor...</span>
+                    </div>
+                    <div class="video-wrapper" id="video-wrapper">
+                        <div class="video-placeholder" id="video-placeholder">
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3"><polygon points="23,7 16,12 23,17"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                            <p>Algılama başlatılıyor...</p>
+                        </div>
+                        <img id="video-stream" src="" alt="Canlı Video" style="display: none;">
+                    </div>
+                </div>
+
+                <!-- Current Detections -->
+                <div class="current-detections glass-card">
+                    <h3>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                        Anlık Tespitler
+                    </h3>
+                    <div id="current-detections-list" class="detection-chips">
+                        <span class="no-data">Tespit yok</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-column">
+                <!-- Alerts -->
+                <div class="alerts-panel glass-card">
+                    <div class="panel-header">
+                        <h3>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                            Son Uyarılar
+                        </h3>
+                        <span class="badge" id="alert-count">0</span>
+                    </div>
+                    <div id="alerts-list" class="alerts-list"><div class="empty-state"><p>Henüz uyarı yok</p></div></div>
+                </div>
+
+                <!-- Violations -->
+                <div class="violations-panel glass-card">
+                    <div class="panel-header">
+                        <h3>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+                            İhlal Geçmişi
+                        </h3>
+                    </div>
+                    <div id="violations-table-container">
+                        <table class="violations-table" id="violations-table">
+                            <thead><tr><th>Zaman</th><th>İhlal</th><th>Güven</th><th>Seviye</th></tr></thead>
+                            <tbody id="violations-tbody"><tr class="empty-row"><td colspan="4">Kayıt yok</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ═══════════════════════════════════ -->
+    <!-- SESSION SUMMARY OVERLAY             -->
+    <!-- ═══════════════════════════════════ -->
+    <div class="session-summary-overlay" id="session-summary-overlay">
+        <div class="session-summary-card">
+            <div class="summary-icon" id="summary-icon">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="summary-icon-svg"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22,4 12,14.01 9,11.01"/></svg>
+            </div>
+            <h2 id="summary-title">Sürüş Tamamlandı</h2>
+            <p class="summary-subtitle" id="summary-subtitle">Güvenli sürüş için teşekkürler!</p>
+
+            <div class="summary-stats-grid">
+                <div class="summary-stat">
+                    <div class="summary-stat-number" id="summary-duration" style="color: var(--accent-primary);">00:00</div>
+                    <div class="summary-stat-label">Sürüş Süresi</div>
+                </div>
+                <div class="summary-stat">
+                    <div class="summary-stat-number" id="summary-violations" style="color: var(--danger);">0</div>
+                    <div class="summary-stat-label">Toplam İhlal</div>
+                </div>
+                <div class="summary-stat">
+                    <div class="summary-stat-number" id="summary-score-loss" style="color: var(--warning);">0</div>
+                    <div class="summary-stat-label">Kaybedilen Puan</div>
+                </div>
+                <div class="summary-stat">
+                    <div class="summary-stat-number" id="summary-final-score" style="color: var(--success);">100</div>
+                    <div class="summary-stat-label">Güncel Puan</div>
+                </div>
+            </div>
+
+            <!-- İhlal Detay Listesi -->
+            <div class="summary-violations-list" id="summary-violations-list" style="display: none;"></div>
+
+            <div class="summary-actions">
+                <button class="summary-btn secondary" onclick="driverLogout()">Çıkış Yap</button>
+                <button class="summary-btn primary" onclick="newDriveSession()">Yeni Sürüş</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script src="/static/driver.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+# DriverAlert AI — Model Konfigürasyonu
+# Bu dosya detection engine tarafından okunur.
+
+model:
+  weights: "models/best.pt"
+  type: "yolov8n"
+  input_size: 320          # 640→320 (max FPS)
+
+classes:
+  0: "cell_phone"
+  1: "cigarette"
+  2: "seatbelt"
+
+class_labels_tr:
+  0: "Telefon Kullanımı"
+  1: "Sigara İçme"
+  2: "Emniyet Kemeri"
+
+# Tehlikeli sınıflar (uyarı gerektiren)
+dangerous_classes: [0, 1]  # cell_phone, cigarette
+
+# Güvenli sınıflar (takılı olması gereken)
+safety_classes: [2]  # seatbelt
+
+detection:
+  confidence_threshold: 0.45
+  nms_threshold: 0.5
+  max_detections: 10
+
+alerts:
+  cooldown_seconds: 10
+  sound_enabled: true
+  levels:
+    cell_phone: "CRITICAL"
+    cigarette: "CRITICAL"
+    seatbelt_missing: "WARNING"
+
+# ═══════════════════════════════════
+#  PERFORMANS AYARLARI
+# ═══════════════════════════════════
+
+performance:
+  # Profiller: fast, balanced, quality
+  profile: "fast"
+
+  # YOLO inference her N frame'de bir çalışsın (1=her frame, 3=her 3.)
+  inference_interval: 3
+
+  # Drowsiness analizi her N frame'de bir çalışsın
+  drowsiness_interval: 5
+
+  # Yüz tanıma her N frame'de bir çalışsın
+  face_recognition_interval: 15
+
+  # Webcam çözünürlüğü
+  camera_width: 1280
+  camera_height: 720
+
+  # GPU/MPS kullanımı (Apple Silicon için "mps", NVIDIA için "cuda", CPU için "cpu")
+  # NOT: Küçük modellerde CPU genelde MPS'den daha hızlı (veri transfer overhead)
+  device: "cpu"
+
+# Profil detayları (referans - profil seçildiğinde otomatik uygulanır)
+profiles:
+  fast:
+    input_size: 320
+    inference_interval: 3
+    drowsiness_interval: 5
+    face_recognition_interval: 15
+    camera_width: 1280
+    camera_height: 720
+  balanced:
+    input_size: 416
+    inference_interval: 2
+    drowsiness_interval: 3
+    face_recognition_interval: 8
+    camera_width: 960
+    camera_height: 540
+  quality:
+    input_size: 640
+    inference_interval: 1
+    drowsiness_interval: 2
+    face_recognition_interval: 5
+    camera_width: 1280
+    camera_height: 720

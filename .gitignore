@@ -1,0 +1,30 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Python caching
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDEs
+.idea/
+.vscode/
+
+# Datasets and runs (if any)
+runs/
+datasets/
+data/*.json
+
+# Keep track of the structure but optionally ignore local JSON DBs if they shouldn't be pushed
+# !data/admins.json (You can comment this out if you actually want to push your local JSONs)
+
+# Heavy models (Optional, if you don't want to push model weights uncomment below)
+# *.pt
+# *.engine
+
+# Log files
+*.log
